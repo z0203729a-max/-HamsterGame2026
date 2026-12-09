@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7c95c">
+  <meta name="description" content="黃金鼠樂園：可愛又療癒的打黃金鼠小遊戲。">
+  <title>黃金鼠樂園 Golden Hamster</title>
+  <style>
+    :root {
+      --gold: #f4bd42;
+      --gold-dark: #c98518;
+      --cream: #fff8e8;
+      --brown: #684321;
+      --green: #5f9b4b;
+      --green-dark: #3f7138;
+      --shadow: 0 8px 0 rgba(113, 75, 25, .13), 0 12px 24px rgba(87, 58, 23, .12);
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: #f7e8bd; }
+    body {
+      margin: 0; min-height: 100vh; padding: max(14px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+      color: var(--brown); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255,255,255,.6) 0 3px, transparent 4px),
+        radial-gradient(circle at 88% 20%, rgba(255,255,255,.45) 0 4px, transparent 5px),
+        linear-gradient(180deg, #ffe8a5 0%, #fff2ce 43%, #d7edb6 100%);
+      background-size: 90px 90px, 130px 130px, auto;
+      display: flex; justify-content: center; align-items: flex-start;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, select { font: inherit; }
+    button { touch-action: manipulation; }
+    .game-shell { width: min(100%, 560px); margin: 0 auto; }
+    .top-card, .control-card, .board-card, .bottom-card {
+      border: 3px solid rgba(255,255,255,.85); border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .top-card { padding: 16px 14px 14px; text-align: center; background: rgba(255,250,235,.94); }
+    h1 { margin: 0 0 5px; font-size: clamp(1.45rem, 6vw, 2rem); color: #a96612; letter-spacing: .03em; }
+    .subtitle { margin: 0 0 13px; color: #98744b; font-size: .88rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat {
+      background: #fff0c4; border: 2px solid #f7d77f; border-radius: 15px; padding: 8px 4px;
+      min-width: 0;
+    }
+    .stat-label { display: block; font-size: .72rem; color: #98744b; }
+    .stat-value { display: block; font-weight: 900; font-size: clamp(1.15rem, 5vw, 1.55rem); color: #a9650e; }
+    .stat-value.time-low { color: #d84a35; animation: pulse .6s infinite alternate; }
+    .control-card { margin-top: 12px; padding: 11px 13px; background: rgba(255,250,235,.94); }
+    .control-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .select-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    label { font-size: .85rem; font-weight: 700; }
+    select {
+      border: 2px solid #edcf83; border-radius: 12px; padding: 7px 28px 7px 9px;
+      background: white; color: var(--brown); font-weight: 700; min-height: 40px;
+    }
+    .sound-btn {
+      border: 2px solid #e9ca7d; background: #fff5d9; color: var(--brown); border-radius: 12px;
+      min-height: 40px; padding: 7px 11px; font-weight: 800; cursor: pointer;
+    }
+    .board-card {
+      position: relative; margin-top: 12px; padding: 18px 12px 16px;
+      background: linear-gradient(#a9d879, #78b85d); overflow: hidden;
+    }
+    .board-card::before, .board-card::after {
+      content: "✿"; position: absolute; color: rgba(255,255,255,.48); font-size: 35px; pointer-events: none;
+    }
+    .board-card::before { left: 8px; top: 5px; transform: rotate(-15deg); }
+    .board-card::after { right: 8px; bottom: 2px; transform: rotate(18deg); }
+    .board-title { position: relative; z-index: 1; text-align: center; color: #fffbe8; font-weight: 900; text-shadow: 0 2px 2px #548a3d; margin: 0 0 12px; }
+    .holes { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(9px, 3vw, 15px); }
+    .hole {
+      position: relative; aspect-ratio: 1 / .82; min-width: 0; border: 0; padding: 0; overflow: hidden;
+      border-radius: 50% 50% 43% 43%; background: transparent; cursor: crosshair; outline-offset: 3px;
+      -webkit-user-select: none; user-select: none;
+    }
+    .hole:focus-visible { outline: 3px solid white; }
+    .hole::before {
+      content: ""; position: absolute; left: 4%; right: 4%; bottom: 4%; height: 48%;
+      border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #57351f, #2f2018 70%);
+      box-shadow: inset 0 7px 7px rgba(0,0,0,.35), 0 5px 0 rgba(54,93,39,.35);
+    }
+    .hamster {
+      position: absolute; z-index: 2; left: 50%; bottom: 2%; width: 78%; height: 82%;
+      transform: translate(-50%, 105%) scale(.78); opacity: 0; pointer-events: none;
+      transition: transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      filter: drop-shadow(0 4px 2px rgba(74,45,15,.2));
+    }
+    .hamster.visible { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; cursor: pointer; }
+    .hamster.hit { animation: bonk .22s ease forwards; }
+    .hamster-face {
+      position: relative; width: 100%; height: 86%; border-radius: 48% 48% 45% 45%;
+      background: radial-gradient(ellipse at 35% 27%, #fff5bd 0 9%, transparent 28%), linear-gradient(145deg, #ffe783, #e9a92e 72%);
+      border: 3px solid #c98420; box-shadow: inset -5px -7px 0 rgba(174,102,17,.12), inset 4px 4px 0 rgba(255,255,255,.5);
+    }
+    .ear { position: absolute; top: -8%; width: 29%; height: 30%; border-radius: 50%; background: #e9ad39; border: 3px solid #c98420; }
+    .ear::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; background: #f4a0a0; }
+    .ear.left { left: 7%; transform: rotate(-24deg); } .ear.right { right: 7%; transform: rotate(24deg); }
+    .eye { position: absolute; top: 42%; width: 8%; height: 10%; border-radius: 50%; background: #38271d; }
+    .eye.left { left: 29%; } .eye.right { right: 29%; }
+    .cheek { position: absolute; top: 55%; width: 18%; height: 10%; border-radius: 50%; background: #f58e85; opacity: .75; }
+    .cheek.left { left: 13%; } .cheek.right { right: 13%; }
+    .nose { position: absolute; top: 53%; left: 50%; width: 10%; height: 8%; transform: translateX(-50%); border-radius: 50% 50% 60% 60%; background: #a95c4e; }
+    .mouth { position: absolute; top: 61%; left: 50%; width: 15%; height: 8%; transform: translateX(-50%); border-bottom: 2px solid #75432d; border-radius: 0 0 50% 50%; }
+    .super .hamster-face { background: radial-gradient(circle at 50% 45%, #fff7a8, #ffd43d 48%, #ed9b12 85%); box-shadow: 0 0 18px 7px rgba(255,239,95,.75), inset 0 0 0 3px rgba(255,255,255,.65); }
+    .crown { position: absolute; z-index: 4; top: -18%; left: 50%; transform: translateX(-50%) rotate(-5deg); font-size: clamp(18px, 5vw, 27px); filter: drop-shadow(0 2px 1px #9d6612); }
+    .super-tag { position: absolute; z-index: 4; top: 2%; left: 50%; transform: translateX(-50%); white-space: nowrap; border-radius: 99px; background: #fff3a2; color: #a45c08; font-size: clamp(8px, 2vw, 10px); font-weight: 1000; padding: 2px 6px; box-shadow: 0 2px 5px #a76b1e; }
+    .sparkle { position: absolute; z-index: 5; pointer-events: none; color: #fff7a8; font-size: 22px; animation: sparkle .65s ease-out forwards; text-shadow: 0 0 8px #fff; }
+    .bottom-card { margin-top: 12px; padding: 13px; text-align: center; background: rgba(255,250,235,.95); }
+    .combo { font-size: 1.08rem; font-weight: 900; color: #b36a13; min-height: 1.5em; }
+    .message { min-height: 1.5em; margin: 4px 0 12px; color: #846442; font-size: .9rem; }
+    .start-btn {
+      width: 100%; min-height: 54px; border: 0; border-radius: 17px; color: #fff;
+      background: linear-gradient(180deg, #ffc94f, #ed9f22); box-shadow: 0 5px 0 #bd7617, 0 8px 15px rgba(131,83,16,.2);
+      font-size: 1.15rem; font-weight: 1000; cursor: pointer; transition: transform .12s, filter .12s;
+    }
+    .start-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #bd7617; }
+    .start-btn:disabled { filter: grayscale(.25); opacity: .75; cursor: default; }
+    .footnote { text-align: center; color: #96794f; font-size: .73rem; margin: 13px 0 0; }
+    .modal {
+      position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+      padding: 18px; background: rgba(61,43,22,.58); backdrop-filter: blur(4px);
+    }
+    .modal.show { display: flex; }
+    .result-card {
+      width: min(100%, 360px); border: 4px solid #fff1bd; border-radius: 26px; padding: 24px 20px;
+      background: linear-gradient(160deg, #fff9e9, #ffe7a6); text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.25);
+      animation: pop .25s ease-out;
+    }
+    .result-card h2 { margin: 0 0 8px; color: #a96612; font-size: 1.65rem; }
+    .result-score { font-size: 2.7rem; font-weight: 1000; color: #d18a17; margin: 7px 0; }
+    .new-record { min-height: 1.5em; color: #d45b31; font-weight: 1000; }
+    .result-card .start-btn { margin-top: 12px; }
+    @keyframes pulse { to { transform: scale(1.08); } }
+    @keyframes bonk { to { transform: translate(-50%, 12%) scale(.65); opacity: 0; } }
+    @keyframes sparkle { from { transform: translate(0,0) scale(.4) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.4) rotate(90deg); opacity: 0; } }
+    @keyframes pop { from { transform: scale(.88); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+    @media (max-width: 380px) {
+      body { padding-left: 8px; padding-right: 8px; }
+      .top-card { padding: 13px 10px; }
+      .board-card { padding: 15px 9px; }
+      .holes { gap: 7px; }
+      .control-row { align-items: stretch; }
+      .select-group { width: 100%; justify-content: space-between; }
+      .select-group label { display: flex; align-items: center; gap: 4px; }
+      select { padding-left: 6px; padding-right: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="top-card">
+      <h1>🐹 黃金鼠樂園</h1>
+      <p class="subtitle">Golden Hamster・敲敲可愛黃金鼠！</p>
+      <section class="stats" aria-label="遊戲統計">
+        <div class="stat"><span class="stat-label">目前分數</span><span class="stat-value" id="score">0</span></div>
+        <div class="stat"><span class="stat-label">剩餘時間</span><span class="stat-value" id="time">60</span></div>
+        <div class="stat"><span class="stat-label">歷史最高分</span><span class="stat-value" id="best">0</span></div>
+      </section>
+    </header>
+
+    <section class="control-card">
+      <div class="control-row">
+        <div class="select-group">
+          <label for="duration">時間
+            <select id="duration">
+              <option value="30">30 秒</option><option value="60" selected>60 秒</option><option value="90">90 秒</option>
+            </select>
+          </label>
+          <label for="difficulty">難度
+            <select id="difficulty">
+              <option value="easy">輕鬆</option><option value="normal" selected>普通</option><option value="hard">挑戰</option>
+            </select>
+          </label>
+        </div>
+        <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">🔊 音效：開</button>
+      </div>
+    </section>
+
+    <section class="board-card" aria-label="黃金鼠遊戲區">
+      <p class="board-title">🌼 找到冒出頭的黃金鼠！🌼</p>
+      <div class="holes" id="holes">
+        <!-- 由 JavaScript 建立 3×3 洞口 -->
+      </div>
+    </section>
+
+    <section class="bottom-card">
+      <div class="combo" id="combo">連擊：0　｜　倍率：×1</div>
+      <p class="message" id="message" aria-live="polite">準備好了嗎？按下開始，看看你能抓到幾隻！</p>
+      <button class="start-btn" id="startBtn" type="button">▶ 開始遊戲</button>
+    </section>
+    <p class="footnote">小提醒：普通黃金鼠 +10 分・皇冠黃金鼠 +30 分</p>
+  </main>
+
+  <div class="modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card">
+      <h2 id="resultTitle">🎉 遊戲結束！</h2>
+      <p>這次獲得</p>
+      <div class="result-score" id="finalScore">0</div>
+      <div class="new-record" id="recordMessage"></div>
+      <p id="resultDetail">再接再厲，黃金鼠等你來挑戰！</p>
+      <button class="start-btn" id="restartBtn" type="button">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ===== 遊戲設定與狀態 =====
+    const CONFIG = {
+      easy:   { minStay: 1050, maxStay: 1650, spawnMin: 520, spawnMax: 850 },
+      normal: { minStay: 800,  maxStay: 1500, spawnMin: 430, spawnMax: 760 },
+      hard:   { minStay: 520,  maxStay: 950,  spawnMin: 300, spawnMax: 560 }
+    };
+    const BEST_KEY = "goldenHamsterBestScore";
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      running: false, score: 0, best: loadBest(), timeLeft: 60,
+      duration: 60, difficulty: "normal", combo: 0, multiplier: 1,
+      soundOn: true, spawnTimer: null, clockTimer: null,
+      active: new Map(), audioContext: null, startedAt: 0, endAt: 0
+    };
+
+    const holesRoot = $("holes");
+    const holeButtons = [];
+
+    // 建立九個洞口，每個洞口只會有一隻黃金鼠。
+    for (let i = 0; i < 9; i++) {
+      const hole = document.createElement("button");
+      hole.type = "button";
+      hole.className = "hole";
+      hole.setAttribute("aria-label", `第 ${i + 1} 個洞口`);
+      hole.dataset.index = String(i);
+      hole.addEventListener("pointerdown", (event) => {
+        // 阻止觸控時的雙擊縮放；pointerdown 同時支援滑鼠與觸控。
+        event.preventDefault();
+        hitHamster(i);
+      });
+      holesRoot.appendChild(hole);
+      holeButtons.push(hole);
+    }
+
+    $("best").textContent = String(state.best);
+    $("time").textContent = String(state.timeLeft);
+
+    function loadBest() {
+      try {
+        const value = Number(localStorage.getItem(BEST_KEY));
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      } catch (error) {
+        console.warn("無法讀取最高分紀錄：", error);
+        return 0;
+      }
+    }
+
+    function saveBest(value) {
+      try {
+        localStorage.setItem(BEST_KEY, String(value));
+      } catch (error) {
+        console.warn("無法儲存最高分；可能是瀏覽器限制了本機儲存：", error);
+      }
+    }
+
+    function randomBetween(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function updateHud() {
+      $("score").textContent = String(state.score);
+      $("best").textContent = String(state.best);
+      $("time").textContent = String(state.timeLeft);
+      $("time").classList.toggle("time-low", state.timeLeft <= 10 && state.running);
+      $("combo").textContent = `連擊：${state.combo}　｜　倍率：×${state.multiplier}`;
+    }
+
+    function setMessage(message) {
+      $("message").textContent = message;
+    }
+
+    // 建立黃金鼠 DOM；命中後會立即鎖定，避免連點重複得分。
+    function createHamster(index, isSuper) {
+      const hamster = document.createElement("div");
+      hamster.className = `hamster${isSuper ? " super" : ""}`;
+      hamster.setAttribute("role", "button");
+      hamster.setAttribute("aria-label", isSuper ? "超級黃金鼠，30 分" : "黃金鼠，10 分");
+      hamster.innerHTML = `
+        ${isSuper ? '<span class="crown">👑</span><span class="super-tag">SUPER +30</span>' : ""}
+        <div class="hamster-face">
+          <span class="ear left"></span><span class="ear right"></span>
+          <span class="eye left"></span><span class="eye right"></span>
+          <span class="cheek left"></span><span class="cheek right"></span>
+          <span class="nose"></span><span class="mouth"></span>
+        </div>`;
+      hamster.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        hitHamster(index);
+      });
+      return hamster;
+    }
+
+    function spawnOne() {
+      if (!state.running) return;
+      const free = holeButtons.map((_, i) => i).filter(i => !state.active.has(i));
+      if (free.length === 0) return;
+
+      const index = free[randomBetween(0, free.length - 1)];
+      // 約 12% 機率出現超級黃金鼠。
+      const isSuper = Math.random() < 0.12;
+      const hamster = createHamster(index, isSuper);
+      holeButtons[index].appendChild(hamster);
+      state.active.set(index, { element: hamster, isSuper, hit: false });
+
+      requestAnimationFrame(() => hamster.classList.add("visible"));
+      if (isSuper) {
+        setMessage("✨ 皇冠黃金鼠出現了！快點擊牠！✨");
+      }
+
+      const settings = CONFIG[state.difficulty];
+      const stay = randomBetween(settings.minStay, settings.maxStay);
+      const record = state.active.get(index);
+      record.hideTimer = window.setTimeout(() => hideHamster(index), stay);
+    }
+
+    function spawnWave() {
+      if (!state.running) return;
+      const count = Math.random() < 0.28 ? 2 : 1;
+      for (let n = 0; n < count; n++) spawnOne();
+
+      const settings = CONFIG[state.difficulty];
+      state.spawnTimer = window.setTimeout(spawnWave, randomBetween(settings.spawnMin, settings.spawnMax));
+    }
+
+    function hideHamster(index) {
+      const record = state.active.get(index);
+      if (!record) return;
+      if (record.hideTimer) clearTimeout(record.hideTimer);
+      // 黃金鼠成功縮回而未被命中，視為連擊中斷。
+      state.combo = 0;
+      state.multiplier = 1;
+      updateHud();
+      record.element.classList.remove("visible");
+      state.active.delete(index);
+      // 等縮回動畫結束再移除 DOM；新一輪可立即使用該洞。
+      window.setTimeout(() => record.element.remove(), 220);
+    }
+
+    function hitHamster(index) {
+      if (!state.running) return;
+      const record = state.active.get(index);
+      if (!record || record.hit) return;
+
+      record.hit = true;
+      if (record.hideTimer) clearTimeout(record.hideTimer);
+      state.combo += 1;
+      state.multiplier = Math.min(3, 1 + Math.floor(state.combo / 5));
+      const points = (record.isSuper ? 30 : 10) * state.multiplier;
+      state.score += points;
+      updateHud();
+      setMessage(record.isSuper ? `皇冠黃金鼠命中！+${points} 分！` : `命中！+${points} 分！`);
+      playHitSound(record.isSuper);
+      showSparks(holeButtons[index]);
+      record.element.classList.add("hit");
+      state.active.delete(index);
+      window.setTimeout(() => record.element.remove(), 240);
+    }
+
+    function showSparks(container) {
+      const symbols = ["✦", "✧", "★", "✨"];
+      for (let i = 0; i < 5; i++) {
+        const spark = document.createElement("span");
+        spark.className = "sparkle";
+        spark.textContent = symbols[randomBetween(0, symbols.length - 1)];
+        spark.style.left = `${25 + Math.random() * 50}%`;
+        spark.style.top = `${25 + Math.random() * 35}%`;
+        spark.style.setProperty("--dx", `${randomBetween(-35, 35)}px`);
+        spark.style.setProperty("--dy", `${randomBetween(-55, -20)}px`);
+        container.appendChild(spark);
+        window.setTimeout(() => spark.remove(), 700);
+      }
+    }
+
+    function playHitSound(isSuper) {
+      if (!state.soundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!state.audioContext) state.audioContext = new AudioCtx();
+        if (state.audioContext.state === "suspended") state.audioContext.resume();
+        const ctx = state.audioContext;
+        const now = ctx.currentTime;
+        const notes = isSuper ? [880, 1175, 1568] : [660, 880];
+        notes.forEach((frequency, index) => {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, now + index * 0.055);
+          gain.gain.setValueAtTime(0.0001, now + index * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + index * 0.055 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.055 + 0.16);
+          oscillator.connect(gain);
+          gain.connect(ctx.destination);
+          oscillator.start(now + index * 0.055);
+          oscillator.stop(now + index * 0.055 + 0.17);
+        });
+      } catch (error) {
+        console.warn("音效播放失敗：", error);
+      }
+    }
+
+    function clearAllTimers() {
+      if (state.spawnTimer !== null) clearTimeout(state.spawnTimer);
+      if (state.clockTimer !== null) clearInterval(state.clockTimer);
+      state.spawnTimer = null;
+      state.clockTimer = null;
+      for (const [index, record] of state.active) {
+        if (record.hideTimer) clearTimeout(record.hideTimer);
+        record.element.remove();
+      }
+      state.active.clear();
+    }
+
+    function startGame() {
+      if (state.running) return;
+      clearAllTimers();
+      $("resultModal").classList.remove("show");
+      state.duration = Number($("duration").value);
+      state.difficulty = $("difficulty").value;
+      state.score = 0;
+      state.combo = 0;
+      state.multiplier = 1;
+      state.timeLeft = state.duration;
+      state.running = true;
+      state.startedAt = Date.now();
+      state.endAt = state.startedAt + state.duration * 1000;
+      $("startBtn").disabled = true;
+      $("startBtn").textContent = "🎮 遊戲進行中…";
+      $("duration").disabled = true;
+      $("difficulty").disabled = true;
+      setMessage("開始！快點擊冒出來的黃金鼠！");
+      updateHud();
+
+      // 使用絕對結束時間計算倒數，避免背景分頁節流造成時間越跑越久。
+      state.clockTimer = window.setInterval(() => {
+        if (!state.running) return;
+        state.timeLeft = Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
+        updateHud();
+        if (state.timeLeft <= 0) endGame();
+      }, 100);
+
+      // 第一波立即出現，之後依難度隨機生成。
+      spawnWave();
+    }
+
+    function endGame() {
+      if (!state.running) return;
+      state.running = false;
+      state.timeLeft = 0;
+      clearAllTimers();
+      updateHud();
+      $("startBtn").disabled = false;
+      $("startBtn").textContent = "▶ 再玩一次";
+      $("duration").disabled = false;
+      $("difficulty").disabled = false;
+
+      const isNewRecord = state.score > state.best;
+      if (isNewRecord) {
+        state.best = state.score;
+        saveBest(state.best);
+      }
+      $("finalScore").textContent = String(state.score);
+      $("recordMessage").textContent = isNewRecord ? "🏆 新紀錄！太厲害了！" : (state.score === state.best && state.score > 0 ? "追平最高紀錄！" : "");
+      $("resultDetail").textContent = `本局最高連擊：${state.combo} 次。黃金鼠們期待你再來玩！`;
+      $("resultModal").classList.add("show");
+      setMessage("時間到！看看這次拿下幾分！");
+    }
+
+    $("startBtn").addEventListener("click", startGame);
+    $("restartBtn").addEventListener("click", startGame);
+    $("soundBtn").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      $("soundBtn").textContent = state.soundOn ? "🔊 音效：開" : "🔇 音效：關";
+      $("soundBtn").setAttribute("aria-pressed", String(state.soundOn));
+    });
+    $("resultModal").addEventListener("click", (event) => {
+      if (event.target === $("resultModal")) $("resultModal").classList.remove("show");
+    });
+
+    // 離開頁面時清理計時器，避免背景工作持續執行。
+    window.addEventListener("pagehide", clearAllTimers);
+  </script>
+</body>
+</html>
