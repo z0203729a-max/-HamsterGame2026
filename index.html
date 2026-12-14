@@ -89,6 +89,8 @@
       filter: drop-shadow(0 4px 2px rgba(74,45,15,.2));
     }
     .hamster.visible { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; cursor: pointer; }
+    .hamster-img { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+    .super .hamster-img { filter: drop-shadow(0 0 9px rgba(255,226,75,.9)); }
     .hamster.hit, .rat.hit { animation: bonk .22s ease forwards; }
     .rat { position:absolute; z-index:2; left:50%; bottom:2%; width:78%; height:82%; transform:translate(-50%,105%) scale(.78); opacity:0; pointer-events:none; transition:transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease; display:flex; align-items:center; justify-content:center; font-size:clamp(42px, 13vw, 72px); filter:drop-shadow(0 4px 2px rgba(40,25,15,.25)); }
     .rat.visible { transform:translate(-50%,0) scale(1); opacity:1; pointer-events:auto; cursor:pointer; }
@@ -294,12 +296,7 @@
       hamster.setAttribute("aria-label", isSuper ? "超級黃金鼠，30 分" : "黃金鼠，10 分");
       hamster.innerHTML = `
         ${isSuper ? '<span class="crown">👑</span><span class="super-tag">SUPER +30</span>' : ""}
-        <div class="hamster-face">
-          <span class="ear left"></span><span class="ear right"></span>
-          <span class="eye left"></span><span class="eye right"></span>
-          <span class="cheek left"></span><span class="cheek right"></span>
-          <span class="nose"></span><span class="mouth"></span>
-        </div>`;
+        <img class="hamster-img" src="assets/hamster-1.webp" alt="可愛的黃金鼠" draggable="false">`;
       hamster.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         event.stopPropagation();
