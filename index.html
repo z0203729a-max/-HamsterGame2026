@@ -43,7 +43,10 @@
     .wallet { margin:10px auto 0; display:inline-flex; gap:7px; padding:6px 13px; border-radius:99px; background:#fff4c9; border:2px solid #f2d17a; color:#9a6417; font-weight:900; }
     .collection-btn { margin-top:10px; border:2px solid #e9ca7d; border-radius:13px; background:#fff5d9; color:#80521d; padding:9px 14px; font-weight:900; cursor:pointer; }
     .collection-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:15px; }
-    .collection-item { border:2px solid #f0d48e; border-radius:15px; background:#fff9e9; padding:12px 7px; }
+    .collection-item { border:2px solid #f0d48e; border-radius:15px; background:#fff9e9; padding:12px 7px; color:var(--brown); cursor:pointer; width:100%; font:inherit; }
+    .collection-item.selected { border-color:#d99a27; background:#fff0bd; box-shadow:0 0 0 2px rgba(217,154,39,.2); }
+    .collection-item:disabled { cursor:default; }
+    .selected-label { display:block; color:#b36a13; font-size:.72rem; font-weight:900; margin-top:3px; }
     .collection-item .animal { display:block; font-size:2.2rem; }
     .collection-item strong { display:block; font-size:.9rem; }
     .collection-item small { color:#9b7951; }
@@ -99,6 +102,11 @@
     .hamster.visible { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; cursor: pointer; }
     .hamster-img { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
     .super .hamster-img { filter: drop-shadow(0 0 9px rgba(255,226,75,.9)); }
+    .hamster.skin-white .hamster-img { filter: grayscale(.72) brightness(1.18) contrast(.92); }
+    .hamster.skin-crown .hamster-img { filter: saturate(1.25) sepia(.12); }
+    .hamster.skin-diamond .hamster-img { filter: hue-rotate(155deg) saturate(1.35) brightness(1.08); }
+    .hamster.skin-rainbow .hamster-img { filter: hue-rotate(285deg) saturate(1.6); }
+    .skin-mark { position:absolute; z-index:5; right:3%; top:5%; font-size:clamp(16px,4vw,23px); filter:drop-shadow(0 2px 2px rgba(80,50,10,.25)); }
     .hamster.hit, .rat.hit { animation: bonk .22s ease forwards; }
     .rat { position:absolute; z-index:2; left:50%; bottom:2%; width:78%; height:82%; transform:translate(-50%,105%) scale(.78); opacity:0; pointer-events:none; transition:transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease; display:flex; align-items:center; justify-content:center; font-size:clamp(42px, 13vw, 72px); filter:drop-shadow(0 4px 2px rgba(40,25,15,.25)); }
     .rat.visible { transform:translate(-50%,0) scale(1); opacity:1; pointer-events:auto; cursor:pointer; }
@@ -239,13 +247,14 @@
     const BEST_KEY = "goldenHamsterBestScore";
     const COINS_KEY = "goldenHamsterCoins";
     const COLLECTION_KEY = "goldenHamsterCollection";
+    const SELECTED_SKIN_KEY = "goldenHamsterSelectedSkin";
     const COLLECTION = [{id:"gold",name:"元氣黃金鼠",emoji:"🐹",cost:0},{id:"white",name:"雪白鼠鼠",emoji:"🐁",cost:30},{id:"crown",name:"皇冠鼠鼠",emoji:"👑",cost:80},{id:"diamond",name:"鑽石鼠鼠",emoji:"💎",cost:150},{id:"rainbow",name:"彩虹鼠鼠",emoji:"🌈",cost:250}];
     const $ = (id) => document.getElementById(id);
 
     const state = {
       running: false, score: 0, best: loadBest(), timeLeft: 60,
       duration: 60, difficulty: "normal", combo: 0, multiplier: 1,
-      soundOn: true, coins: loadCoins(), unlocked: loadCollection(), spawnTimer: null, clockTimer: null,
+      soundOn: true, coins: loadCoins(), unlocked: loadCollection(), selectedSkin: loadSelectedSkin(), spawnTimer: null, clockTimer: null,
       active: new Map(), audioContext: null, startedAt: 0, endAt: 0
     };
 
@@ -292,10 +301,12 @@
 
     function loadCoins() { try { return Math.max(0, Number(localStorage.getItem(COINS_KEY)) || 0); } catch { return 0; } }
     function loadCollection() { try { const saved = JSON.parse(localStorage.getItem(COLLECTION_KEY) || '["gold"]'); return Array.isArray(saved) ? saved : ["gold"]; } catch { return ["gold"]; } }
+    function loadSelectedSkin() { try { return localStorage.getItem(SELECTED_SKIN_KEY) || "gold"; } catch { return "gold"; } }
+    function saveSelectedSkin() { try { localStorage.setItem(SELECTED_SKIN_KEY,state.selectedSkin); } catch(e) { console.warn("無法儲存角色選擇",e); } }
     function saveCollectionData() { try { localStorage.setItem(COINS_KEY,String(state.coins)); localStorage.setItem(COLLECTION_KEY,JSON.stringify(state.unlocked)); } catch(e) { console.warn("無法儲存收藏紀錄",e); } }
     function updateWallet() { $("coins").textContent = String(state.coins); }
     function awardCoins(amount) { state.coins += amount; const fresh = COLLECTION.filter(x => x.cost > 0 && state.coins >= x.cost && !state.unlocked.includes(x.id)); fresh.forEach(x => state.unlocked.push(x.id)); saveCollectionData(); updateWallet(); if(fresh.length) setMessage("🎉 解鎖新角色："+fresh.map(x=>x.name).join("、")+"！"); }
-    function renderCollection() { $("collectionGrid").innerHTML = COLLECTION.map(x => { const ok=state.unlocked.includes(x.id); return '<div class="collection-item'+(ok?"":" locked")+'"><span class="animal">'+(ok?x.emoji:"🔒")+'</span><strong>'+x.name+'</strong><small>'+(ok?"已解鎖":"需要 "+x.cost+" 金幣")+'</small></div>'; }).join(""); }
+    function renderCollection() { $("collectionGrid").innerHTML = COLLECTION.map(x => { const ok=state.unlocked.includes(x.id); const selected=state.selectedSkin===x.id; return '<button type="button" class="collection-item'+(ok?"":" locked")+(selected?" selected":"")+'" data-skin="'+x.id+'" '+(ok?"":"disabled")+'><span class="animal">'+(ok?x.emoji:"🔒")+'</span><strong>'+x.name+'</strong><small>'+(ok?(selected?"目前使用中":"點擊使用"):"需要 "+x.cost+" 金幣")+'</small>'+(selected?'<span class="selected-label">✓ 目前使用中</span>':"")+'</button>'; }).join(""); }
 
     function randomBetween(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -316,11 +327,13 @@
     // 建立黃金鼠 DOM；命中後會立即鎖定，避免連點重複得分。
     function createHamster(index, isSuper) {
       const hamster = document.createElement("div");
-      hamster.className = `hamster${isSuper ? " super" : ""}`;
+      const skin = state.unlocked.includes(state.selectedSkin) ? state.selectedSkin : "gold";
+      hamster.className = `hamster skin-${skin}${isSuper ? " super" : ""}`;
       hamster.setAttribute("role", "button");
       hamster.setAttribute("aria-label", isSuper ? "超級黃金鼠，30 分" : "黃金鼠，10 分");
       hamster.innerHTML = `
         ${isSuper ? '<span class="crown">👑</span><span class="super-tag">SUPER +30</span>' : ""}
+        ${skin === "white" ? '<span class="skin-mark">🤍</span>' : skin === "crown" ? '<span class="skin-mark">👑</span>' : skin === "diamond" ? '<span class="skin-mark">💎</span>' : skin === "rainbow" ? '<span class="skin-mark">🌈</span>' : ""}
         <img class="hamster-img" src="assets/hamster-1.webp" alt="可愛的黃金鼠" draggable="false">`;
       hamster.addEventListener("pointerdown", (event) => {
         event.preventDefault();
@@ -561,6 +574,7 @@
     }
 
     $("collectionBtn").addEventListener("click", () => { renderCollection(); $("collectionModal").classList.add("show"); });
+    $("collectionGrid").addEventListener("click", event => { const button=event.target.closest("button[data-skin]"); if(!button) return; const id=button.dataset.skin; if(!state.unlocked.includes(id)) return; state.selectedSkin=id; saveSelectedSkin(); renderCollection(); setMessage("已換上「"+COLLECTION.find(x=>x.id===id).name+"」！下一局就會使用新造型。"); });
     $("closeCollection").addEventListener("click", () => $("collectionModal").classList.remove("show"));
     $("collectionModal").addEventListener("click", event => { if (event.target === $("collectionModal")) $("collectionModal").classList.remove("show"); });
     $("startBtn").addEventListener("click", startGame);
