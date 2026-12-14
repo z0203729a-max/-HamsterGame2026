@@ -89,7 +89,10 @@
       filter: drop-shadow(0 4px 2px rgba(74,45,15,.2));
     }
     .hamster.visible { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; cursor: pointer; }
-    .hamster.hit { animation: bonk .22s ease forwards; }
+    .hamster.hit, .rat.hit { animation: bonk .22s ease forwards; }
+    .rat { position:absolute; z-index:2; left:50%; bottom:2%; width:78%; height:82%; transform:translate(-50%,105%) scale(.78); opacity:0; pointer-events:none; transition:transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease; display:flex; align-items:center; justify-content:center; font-size:clamp(42px, 13vw, 72px); filter:drop-shadow(0 4px 2px rgba(40,25,15,.25)); }
+    .rat.visible { transform:translate(-50%,0) scale(1); opacity:1; pointer-events:auto; cursor:pointer; }
+    .rat-label { position:absolute; top:2%; left:50%; transform:translateX(-50%); white-space:nowrap; border-radius:99px; background:#ffe0e0; color:#b52f2f; font-size:10px; font-weight:1000; padding:3px 7px; }
     .hamster-face {
       position: relative; width: 100%; height: 86%; border-radius: 48% 48% 45% 45%;
       background: radial-gradient(ellipse at 35% 27%, #fff5bd 0 9%, transparent 28%), linear-gradient(145deg, #ffe783, #e9a92e 72%);
@@ -194,7 +197,7 @@
       <p class="message" id="message" aria-live="polite">準備好了嗎？按下開始，看看你能抓到幾隻！</p>
       <button class="start-btn" id="startBtn" type="button">▶ 開始遊戲</button>
     </section>
-    <p class="footnote">小提醒：普通黃金鼠 +10 分・皇冠黃金鼠 +30 分</p>
+    <p class="footnote">小提醒：普通黃金鼠 +10 分・皇冠黃金鼠 +30 分・灰老鼠 -10 分（最低 0 分）</p>
   </main>
 
   <div class="modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -305,20 +308,37 @@
       return hamster;
     }
 
+    function createRat(index) {
+      const rat = document.createElement("div");
+      rat.className = "rat";
+      rat.setAttribute("role", "button");
+      rat.setAttribute("aria-label", "灰色老鼠，點擊扣 10 分");
+      rat.innerHTML = '<span class="rat-label">老鼠 -10</span>🐀';
+      rat.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        hitHamster(index);
+      });
+      return rat;
+    }
+
     function spawnOne() {
       if (!state.running) return;
       const free = holeButtons.map((_, i) => i).filter(i => !state.active.has(i));
       if (free.length === 0) return;
 
       const index = free[randomBetween(0, free.length - 1)];
-      // 約 12% 機率出現超級黃金鼠。
-      const isSuper = Math.random() < 0.12;
-      const hamster = createHamster(index, isSuper);
-      holeButtons[index].appendChild(hamster);
-      state.active.set(index, { element: hamster, isSuper, hit: false });
+      // 約 22% 機率出現扣分老鼠；其餘為黃金鼠（其中 12% 為皇冠鼠）。
+      const isRat = Math.random() < 0.22;
+      const isSuper = !isRat && Math.random() < 0.12;
+      const character = isRat ? createRat(index) : createHamster(index, isSuper);
+      holeButtons[index].appendChild(character);
+      state.active.set(index, { element: character, isSuper, isRat, hit: false });
 
-      requestAnimationFrame(() => hamster.classList.add("visible"));
-      if (isSuper) {
+      requestAnimationFrame(() => character.classList.add("visible"));
+      if (isRat) {
+        setMessage("🐀 小心！灰色老鼠會扣 10 分！");
+      } else if (isSuper) {
         setMessage("✨ 皇冠黃金鼠出現了！快點擊牠！✨");
       }
 
@@ -341,10 +361,12 @@
       const record = state.active.get(index);
       if (!record) return;
       if (record.hideTimer) clearTimeout(record.hideTimer);
-      // 黃金鼠成功縮回而未被命中，視為連擊中斷。
-      state.combo = 0;
-      state.multiplier = 1;
-      updateHud();
+      // 黃金鼠未被命中而縮回，視為連擊中斷；老鼠縮回不影響連擊。
+      if (!record.isRat) {
+        state.combo = 0;
+        state.multiplier = 1;
+        updateHud();
+      }
       record.element.classList.remove("visible");
       state.active.delete(index);
       // 等縮回動畫結束再移除 DOM；新一輪可立即使用該洞。
@@ -358,14 +380,23 @@
 
       record.hit = true;
       if (record.hideTimer) clearTimeout(record.hideTimer);
-      state.combo += 1;
-      state.multiplier = Math.min(3, 1 + Math.floor(state.combo / 5));
-      const points = (record.isSuper ? 30 : 10) * state.multiplier;
-      state.score += points;
-      updateHud();
-      setMessage(record.isSuper ? `皇冠黃金鼠命中！+${points} 分！` : `命中！+${points} 分！`);
-      playHitSound(record.isSuper);
-      showSparks(holeButtons[index]);
+      if (record.isRat) {
+        state.score = Math.max(0, state.score - 10);
+        state.combo = 0;
+        state.multiplier = 1;
+        updateHud();
+        setMessage("🐀 點到灰色老鼠！-10 分！小心一點！");
+        playPenaltySound();
+      } else {
+        state.combo += 1;
+        state.multiplier = Math.min(3, 1 + Math.floor(state.combo / 5));
+        const points = (record.isSuper ? 30 : 10) * state.multiplier;
+        state.score += points;
+        updateHud();
+        setMessage(record.isSuper ? `皇冠黃金鼠命中！+${points} 分！` : `命中！+${points} 分！`);
+        playHitSound(record.isSuper);
+        showSparks(holeButtons[index]);
+      }
       record.element.classList.add("hit");
       state.active.delete(index);
       window.setTimeout(() => record.element.remove(), 240);
@@ -411,6 +442,31 @@
         });
       } catch (error) {
         console.warn("音效播放失敗：", error);
+      }
+    }
+
+    function playPenaltySound() {
+      if (!state.soundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!state.audioContext) state.audioContext = new AudioCtx();
+        if (state.audioContext.state === "suspended") state.audioContext.resume();
+        const ctx = state.audioContext;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(260, ctx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 0.26);
+      } catch (error) {
+        console.warn("扣分音效播放失敗：", error);
       }
     }
 
