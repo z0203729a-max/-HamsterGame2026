@@ -108,7 +108,7 @@
     .hamster.skin-rainbow .hamster-img { filter: hue-rotate(285deg) saturate(1.6); }
     .skin-mark { position:absolute; z-index:5; right:3%; top:5%; font-size:clamp(16px,4vw,23px); filter:drop-shadow(0 2px 2px rgba(80,50,10,.25)); }
     .hamster.hit, .rat.hit { animation: bonk .22s ease forwards; }
-    .rat { position:absolute; z-index:2; left:50%; bottom:2%; width:78%; height:82%; transform:translate(-50%,105%) scale(.78); opacity:0; pointer-events:none; transition:transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease; display:flex; align-items:center; justify-content:center; font-size:clamp(42px, 13vw, 72px); filter:drop-shadow(0 4px 2px rgba(40,25,15,.25)); }
+    .rat { position:absolute; z-index:2; left:50%; bottom:2%; width:88%; height:82%; transform:translate(-50%,105%) scale(.78); opacity:0; pointer-events:none; transition:transform .2s cubic-bezier(.2,.8,.25,1.2), opacity .15s ease; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 4px 2px rgba(40,25,15,.25)); }\n    .rat-img { display:block; width:100%; height:100%; object-fit:contain; border-radius:12px; pointer-events:none; }
     .rat.visible { transform:translate(-50%,0) scale(1); opacity:1; pointer-events:auto; cursor:pointer; }
     .rat-label { position:absolute; top:2%; left:50%; transform:translateX(-50%); white-space:nowrap; border-radius:99px; background:#ffe0e0; color:#b52f2f; font-size:10px; font-weight:1000; padding:3px 7px; }
     .hamster-face {
@@ -348,7 +348,7 @@
       rat.className = "rat";
       rat.setAttribute("role", "button");
       rat.setAttribute("aria-label", "灰色老鼠，點擊扣 10 分");
-      rat.innerHTML = `<span class="rat-label">灰色鼠 -10</span><svg viewBox="0 0 100 65" role="img" aria-label="灰色老鼠" style="width:100%;height:100%"><path d="M25 42 C8 48 7 61 2 58" fill="none" stroke="#8d7770" stroke-width="4" stroke-linecap="round"/><ellipse cx="53" cy="39" rx="32" ry="20" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="34" cy="20" r="12" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="34" cy="20" r="6" fill="#d89b9c"/><circle cx="65" cy="20" r="10" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="65" cy="20" r="5" fill="#d89b9c"/><path d="M68 30 Q91 24 96 39 Q92 51 70 47Z" fill="#b6aaa4" stroke="#6e625e" stroke-width="2"/><circle cx="76" cy="32" r="2.5" fill="#211d1b"/><circle cx="95" cy="40" r="3" fill="#d77f83"/><path d="M88 44 L99 49 M87 39 L99 36" stroke="#eee" stroke-width="1"/></svg>`;
+      rat.innerHTML = `<span class="rat-label">灰色鼠 -10</span><img class="rat-img" src="assets/gray-rat.webp" alt="灰色小鼠照片" draggable="false">`;
       rat.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         event.stopPropagation();
