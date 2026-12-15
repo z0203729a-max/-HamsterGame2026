@@ -348,27 +348,7 @@
       rat.className = "rat";
       rat.setAttribute("role", "button");
       rat.setAttribute("aria-label", "灰色老鼠，點擊扣 10 分");
-      rat.innerHTML = `<span class="rat-label">小灰鼠 -10</span><svg viewBox="0 0 120 100" role="img" aria-label="可愛的小灰鼠" style="width:100%;height:100%">
-        <defs>
-          <linearGradient id="mouseFur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf4"/><stop offset=".58" stop-color="#d9d5d1"/><stop offset="1" stop-color="#aaa5a2"/></linearGradient>
-          <linearGradient id="mouseEar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffc6c8"/><stop offset="1" stop-color="#f39ba7"/></linearGradient>
-        </defs>
-        <path d="M25 73 C8 80 10 94 1 91" fill="none" stroke="#aaa5a2" stroke-width="5" stroke-linecap="round"/>
-        <ellipse cx="61" cy="62" rx="39" ry="31" fill="url(#mouseFur)" stroke="#918b88" stroke-width="2"/>
-        <ellipse cx="35" cy="27" rx="18" ry="20" fill="#c9c4c0" stroke="#918b88" stroke-width="2"/>
-        <ellipse cx="35" cy="28" rx="11" ry="13" fill="url(#mouseEar)"/>
-        <ellipse cx="82" cy="27" rx="18" ry="20" fill="#c9c4c0" stroke="#918b88" stroke-width="2"/>
-        <ellipse cx="82" cy="28" rx="11" ry="13" fill="url(#mouseEar)"/>
-        <ellipse cx="59" cy="60" rx="35" ry="29" fill="url(#mouseFur)" stroke="#918b88" stroke-width="2"/>
-        <ellipse cx="59" cy="72" rx="23" ry="15" fill="#fff7f0"/>
-        <ellipse cx="45" cy="55" rx="4" ry="5.5" fill="#443b39"/><ellipse cx="73" cy="55" rx="4" ry="5.5" fill="#443b39"/>
-        <circle cx="46.5" cy="53" r="1.5" fill="#fff"/><circle cx="74.5" cy="53" r="1.5" fill="#fff"/>
-        <ellipse cx="34" cy="68" rx="8" ry="5" fill="#f4a4aa" opacity=".8"/><ellipse cx="84" cy="68" rx="8" ry="5" fill="#f4a4aa" opacity=".8"/>
-        <path d="M56 65 Q60 60 64 65 Q60 71 56 65" fill="#e98d9b"/>
-        <path d="M60 70 Q56 76 51 72 M60 70 Q64 76 69 72" fill="none" stroke="#78615e" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M31 65 L15 61 M31 70 L14 72 M88 65 L104 61 M88 70 L105 72" stroke="#aaa09b" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M90 12 Q98 3 105 11 Q111 19 99 24 Q91 21 90 12Z" fill="#f6a5b3" stroke="#d77d91" stroke-width="1.5"/><circle cx="99" cy="15" r="2.5" fill="#fff1f2"/>
-      </svg>`;
+      rat.innerHTML = `<span class="rat-label">灰色鼠 -10</span><svg viewBox="0 0 100 65" role="img" aria-label="灰色老鼠" style="width:100%;height:100%"><path d="M25 42 C8 48 7 61 2 58" fill="none" stroke="#8d7770" stroke-width="4" stroke-linecap="round"/><ellipse cx="53" cy="39" rx="32" ry="20" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="34" cy="20" r="12" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="34" cy="20" r="6" fill="#d89b9c"/><circle cx="65" cy="20" r="10" fill="#918b87" stroke="#5f5855" stroke-width="2"/><circle cx="65" cy="20" r="5" fill="#d89b9c"/><path d="M68 30 Q91 24 96 39 Q92 51 70 47Z" fill="#b6aaa4" stroke="#6e625e" stroke-width="2"/><circle cx="76" cy="32" r="2.5" fill="#211d1b"/><circle cx="95" cy="40" r="3" fill="#d77f83"/><path d="M88 44 L99 49 M87 39 L99 36" stroke="#eee" stroke-width="1"/></svg>`;
       rat.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         event.stopPropagation();
